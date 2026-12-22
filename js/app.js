@@ -42,7 +42,114 @@ document.addEventListener('DOMContentLoaded', () => {
   // 5. 渲染總覽與隊員名冊
   renderDashboard();
   renderMembers();
+
+  // 6. 檢查目前 JWT 登入狀態並更新側邊欄與頂部按鈕
+  initAuthStatus();
 });
+
+const TEAMHUB_TOKEN_KEY = 'teamhub_token';
+const TEAMHUB_USER_KEY = 'teamhub_user';
+const TEAMHUB_ROLE_LABELS = {
+  captain: '隊長',
+  manager: '球經',
+  member: '一般球員',
+  admin: '管理員'
+};
+
+function applyAuthUserUI(user) {
+  const avatarEl = document.getElementById('sidebar-user-avatar');
+  const nameEl = document.getElementById('sidebar-user-name');
+  const roleEl = document.getElementById('sidebar-user-role');
+  const loginLink = document.getElementById('topbar-login-link');
+  const logoutBtn = document.getElementById('topbar-logout-btn');
+
+  if (user) {
+    const roleLabel = TEAMHUB_ROLE_LABELS[user.role] || user.role || '隊員';
+    if (nameEl) nameEl.textContent = user.name || '隊員';
+    if (roleEl) {
+      const pos = user.position && user.position !== '未定' ? ` / ${user.position}` : '';
+      roleEl.textContent = `${roleLabel}${pos}`;
+    }
+    if (avatarEl) {
+      avatarEl.textContent = user.jersey_number != null ? String(user.jersey_number) : (user.name ? user.name[0] : 'U');
+    }
+    if (loginLink) {
+      loginLink.textContent = `👤 切換帳號 (${roleLabel})`;
+      loginLink.className = 'btn btn-outline btn-sm';
+    }
+    if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+  } else {
+    if (nameEl) nameEl.textContent = '陳冠廷';
+    if (roleEl) roleEl.textContent = '展示模式 / 尚未登入';
+    if (avatarEl) avatarEl.textContent = '1';
+    if (loginLink) {
+      loginLink.textContent = '🔐 登入 / 切換身分';
+      loginLink.className = 'btn btn-primary btn-sm';
+    }
+    if (logoutBtn) logoutBtn.style.display = 'none';
+  }
+}
+
+async function initAuthStatus() {
+  let token = null;
+  try {
+    token = localStorage.getItem(TEAMHUB_TOKEN_KEY);
+  } catch (e) {
+    return;
+  }
+
+  if (!token) {
+    applyAuthUserUI(null);
+    return;
+  }
+
+  // 若在純靜態 file:// 模式直接雙擊開啟，略過 API 驗證
+  if (window.location.protocol === 'file:') {
+    applyAuthUserUI(null);
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+
+    if (!res.ok) {
+      localStorage.removeItem(TEAMHUB_TOKEN_KEY);
+      localStorage.removeItem(TEAMHUB_USER_KEY);
+      applyAuthUserUI(null);
+      return;
+    }
+
+    const data = await res.json();
+    if (data && data.user) {
+      localStorage.setItem(TEAMHUB_USER_KEY, JSON.stringify(data.user));
+      applyAuthUserUI(data.user);
+    }
+  } catch (err) {
+    // 伺服器離線時若已有快取使用者資訊仍保留顯示
+    try {
+      const cached = localStorage.getItem(TEAMHUB_USER_KEY);
+      applyAuthUserUI(cached ? JSON.parse(cached) : null);
+    } catch (e) {
+      applyAuthUserUI(null);
+    }
+  }
+}
+
+function handleLogout() {
+  try {
+    localStorage.removeItem(TEAMHUB_TOKEN_KEY);
+    localStorage.removeItem(TEAMHUB_USER_KEY);
+  } catch (e) {
+    // ignore storage errors
+  }
+  applyAuthUserUI(null);
+  showToast('👋 已登出帳號！正在前往登入頁面...');
+  setTimeout(() => {
+    window.location.href = '/login';
+  }, 400);
+}
 
 /* ==========================================================================
    1. 導覽切換與響應式選單

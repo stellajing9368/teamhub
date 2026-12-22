@@ -61,14 +61,14 @@
       </li>
     </ul>
 
-    <!-- 側邊欄底部當前使用者資訊 (展示用) -->
+    <!-- 側邊欄底部當前使用者資訊 -->
     <div class="sidebar-footer">
       <div class="user-avatar" id="sidebar-user-avatar">
         1
       </div>
       <div class="user-meta">
-        <span class="user-name">陳冠廷</span>
-        <span class="user-role">隊長 / 主攻手</span>
+        <span class="user-name" id="sidebar-user-name">陳冠廷</span>
+        <span class="user-role" id="sidebar-user-role">展示模式 / 尚未登入</span>
       </div>
     </div>
   </aside>
@@ -84,9 +84,15 @@
         </button>
         <h2 class="current-page-title" id="current-page-title">球隊管理總覽</h2>
       </div>
-      <div class="topbar-right">
+      <div class="topbar-right" style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
         <!-- 右上角隊名更新為「系排排球隊」 -->
         <span class="team-badge">系排排球隊</span>
+        <a href="/login" id="topbar-login-link" class="btn btn-primary btn-sm" style="text-decoration: none;">
+          🔐 登入 / 切換身分
+        </a>
+        <button type="button" id="topbar-logout-btn" class="btn btn-outline btn-sm" style="display: none;" onclick="handleLogout()">
+          登出
+        </button>
       </div>
     </header>
 

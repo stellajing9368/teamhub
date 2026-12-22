@@ -176,6 +176,304 @@ body {
   color: #1e40af;
 }
 
+.badge-navy {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* 導覽列右側連結 */
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.nav-back-link {
+  color: #e2e8f0;
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease;
+}
+
+.nav-back-link:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+/* 主視覺區 */
+.hero-section {
+  text-align: center;
+  padding: 2rem 1rem 1.5rem;
+}
+
+.hero-title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--primary-navy);
+  margin-bottom: 0.6rem;
+}
+
+.hero-subtitle {
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* 訊息提示框 */
+.auth-alert {
+  max-width: 960px;
+  margin: 0 auto 1.25rem;
+  padding: 0.85rem 1.15rem;
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  display: none;
+}
+
+.auth-alert.show {
+  display: block;
+}
+
+.auth-alert-success {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.auth-alert-error {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.auth-alert-info {
+  background: #eff6ff;
+  color: #1e40af;
+  border-color: #bfdbfe;
+}
+
+/* 已登入狀態提示條 */
+.session-banner {
+  max-width: 960px;
+  margin: 0 auto 1.25rem;
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  border-left: 5px solid var(--accent-green);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.session-banner.show {
+  display: flex;
+}
+
+.session-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* 登入 / 註冊 模式切換 */
+.mode-switcher {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 auto 1.5rem;
+  background: #e2e8f0;
+  padding: 0.35rem;
+  border-radius: var(--radius-md);
+  max-width: 420px;
+}
+
+.mode-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mode-btn.active {
+  background: #ffffff;
+  color: var(--primary-navy);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 雙入口卡片並排 */
+.portals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.portal-card {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 5px solid var(--primary-navy);
+}
+
+.portal-card-member {
+  border-top-color: var(--accent-green);
+}
+
+.portal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.portal-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--primary-navy);
+  margin-bottom: 0.25rem;
+}
+
+.portal-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.portal-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.portal-divider::before,
+.portal-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-color);
+}
+
+/* 一鍵登入示範按鍵區 */
+.demo-box {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: var(--radius-md);
+  padding: 0.9rem;
+}
+
+.demo-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 0.65rem;
+  text-align: center;
+}
+
+.demo-btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.btn-demo {
+  width: 100%;
+  background: #ffffff;
+  color: var(--primary-navy);
+  border: 1.5px solid #cbd5e1;
+  font-size: 0.88rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.btn-demo:hover {
+  border-color: var(--accent-green);
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.btn-demo-navy:hover {
+  border-color: var(--primary-navy);
+  background: #f1f5f9;
+  color: var(--primary-navy);
+}
+
+.btn-outline {
+  background: #ffffff;
+  color: var(--primary-navy);
+  border: 1px solid var(--border-color);
+}
+
+.btn-outline:hover {
+  background: #f1f5f9;
+}
+
+.btn-sm {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.85rem;
+}
+
+.btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* 註冊卡片 */
+.register-card {
+  max-width: 480px;
+  margin: 0 auto;
+  border-top: 5px solid var(--accent-blue);
+}
+
+.form-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* 系統四大模組預覽卡片 */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+  margin: 2.5rem auto 1rem;
+  max-width: 960px;
+}
+
+.feature-item {
+  background: #ffffff;
+  padding: 1.25rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.feature-icon {
+  font-size: 1.8rem;
+  margin-bottom: 0.5rem;
+}
+
 /* 響應式優化 */
 @media (max-width: 768px) {
   .container {
@@ -184,5 +482,14 @@ body {
   }
   .card {
     padding: 1.25rem;
+  }
+  .hero-title {
+    font-size: 1.75rem;
+  }
+  .portals-grid {
+    grid-template-columns: 1fr;
+  }
+  .navbar-subtitle {
+    display: none;
   }
 }

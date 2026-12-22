@@ -6,6 +6,9 @@ const cors = require('cors');
 const path = require('path');
 require('dotenv').config();
 
+const db = require('./config/db');
+const authRoutes = require('./routes/auth');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -30,12 +33,15 @@ app.get('/dashboard', (req, res) => {
   res.sendFile(path.join(__dirname, '../index.html'));
 });
 
-// 4. 頁面路由：保留登入頁面 (可透過 /login 存取)
+// 4. 頁面路由：登入頁面（支援球經/隊長入口、一般球員入口與註冊）
 app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
-// 5. 健康檢查與系統狀態 API
+// 5. 身分驗證 API（註冊 / 登入 / 一鍵示範登入 / 取得目前使用者）
+app.use('/api/auth', authRoutes);
+
+// 6. 健康檢查與系統狀態 API
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
@@ -43,6 +49,32 @@ app.get('/api/health', (req, res) => {
     environment: process.env.NODE_ENV || 'development',
     timestamp: new Date().toISOString()
   });
+});
+
+// 7. 資料庫連線檢查 API（不回傳任何連線字串或機密資訊）
+app.get('/api/health/db', async (req, res) => {
+  if (!process.env.DATABASE_URL) {
+    return res.status(503).json({
+      status: 'error',
+      database: 'not_configured',
+      message: '尚未設定 DATABASE_URL 環境變數'
+    });
+  }
+
+  try {
+    await db.query('SELECT 1');
+    return res.json({
+      status: 'ok',
+      database: 'connected',
+      timestamp: new Date().toISOString()
+    });
+  } catch (err) {
+    return res.status(503).json({
+      status: 'error',
+      database: 'disconnected',
+      message: '無法連線至 PostgreSQL 資料庫'
+    });
+  }
 });
 
 // 啟動伺服器

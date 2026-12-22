@@ -3,79 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TeamHub 球隊雲端整合管理平台</title>
-  <link rel="stylesheet" href="css/style.css">
-  <style>
-    .hero-section {
-      text-align: center;
-      padding: 3rem 1rem 2rem;
-    }
-    .hero-title {
-      font-size: 2.5rem;
-      font-weight: 800;
-      color: var(--primary-navy);
-      margin-bottom: 0.8rem;
-    }
-    .hero-subtitle {
-      font-size: 1.15rem;
-      color: var(--text-muted);
-      max-width: 600px;
-      margin: 0 auto 2rem;
-    }
-    .auth-card {
-      max-width: 440px;
-      margin: 0 auto;
-    }
-    .tab-header {
-      display: flex;
-      border-bottom: 2px solid var(--border-color);
-      margin-bottom: 1.5rem;
-    }
-    .tab-btn {
-      flex: 1;
-      padding: 0.75rem;
-      background: none;
-      border: none;
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      cursor: pointer;
-      text-align: center;
-    }
-    .tab-btn.active {
-      color: var(--primary-navy);
-      border-bottom: 3px solid var(--accent-green);
-      margin-bottom: -2px;
-    }
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1.25rem;
-      margin-top: 3rem;
-    }
-    .feature-item {
-      background: #ffffff;
-      padding: 1.25rem;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-color);
-      box-shadow: var(--shadow-sm);
-    }
-    .feature-icon {
-      font-size: 1.8rem;
-      margin-bottom: 0.5rem;
-    }
-  </style>
+  <title>登入 - TeamHub 球隊雲端整合管理平台</title>
+  <!-- 修正：使用絕對路徑，確保 /login 與 /public/index.html 都能正確載入登入頁樣式 -->
+  <link rel="stylesheet" href="/public/css/style.css">
 </head>
 <body>
 
   <!-- 頂部導覽列 -->
   <header class="navbar">
-    <a href="/" class="brand-container">
+    <a href="/dashboard" class="brand-container">
       <span>🏐 TeamHub</span>
       <span class="brand-badge">Cloud</span>
     </a>
-    <div>
-      <span style="font-size: 0.85rem; color: #94a3b8;">雲端服務應用導論專案</span>
+    <div class="navbar-actions">
+      <span class="navbar-subtitle" style="font-size: 0.85rem; color: #94a3b8;">雲端服務應用導論專案</span>
+      <a href="/dashboard" class="nav-back-link">← 返回儀表板</a>
     </div>
   </header>
 
@@ -83,59 +25,154 @@
     <div class="hero-section">
       <h1 class="hero-title">球隊雲端整合管理平台</h1>
       <p class="hero-subtitle">
-        告別散亂的 LINE 記事本與 Excel 試算表，一站式搞定球衣訂購、練習請假、出席統計與比賽報名！
+        請依照您的球隊身分選擇對應的登入入口；展示評分時也可直接使用「一鍵登入」快速體驗！
       </p>
     </div>
 
-    <!-- 登入 / 註冊 卡片容器 -->
-    <div class="card auth-card">
-      <div class="tab-header">
-        <button id="tab-login" class="tab-btn active" onclick="switchTab('login')">隊員登入</button>
-        <button id="tab-register" class="tab-btn" onclick="switchTab('register')">新隊員註冊</button>
+    <!-- 若瀏覽器已有有效登入狀態，顯示快捷操作提示 -->
+    <div id="session-banner" class="session-banner">
+      <div>
+        <div style="font-size: 0.85rem; color: var(--text-muted);">目前瀏覽器已登入帳號</div>
+        <div id="session-user-text" style="font-weight: 800; color: var(--primary-navy); margin-top: 0.15rem;"></div>
+      </div>
+      <div class="session-actions">
+        <a href="/dashboard" class="btn btn-primary btn-sm">前往總覽儀表板 →</a>
+        <button type="button" id="logout-current-btn" class="btn btn-outline btn-sm">登出切換帳號</button>
+      </div>
+    </div>
+
+    <!-- 統一訊息提示條（成功 / 錯誤 / 載入中） -->
+    <div id="auth-alert" class="auth-alert" role="alert"></div>
+
+    <!-- 模式切換：登入入口 / 新隊員註冊 -->
+    <div class="mode-switcher">
+      <button type="button" id="mode-login-btn" class="mode-btn active">🔐 帳號登入入口</button>
+      <button type="button" id="mode-register-btn" class="mode-btn">✨ 新隊員註冊</button>
+    </div>
+
+    <!-- ==========================================
+         雙登入入口區塊（球經/隊長 vs 一般球員）
+         ========================================== -->
+    <section id="login-portals-section" class="portals-grid">
+
+      <!-- 入口 1：球經 / 隊長入口 -->
+      <div class="card portal-card">
+        <div class="portal-header">
+          <div>
+            <h2 class="portal-title">🛡️ 球經 / 隊長入口</h2>
+            <p class="portal-desc">管理隊費審核、球衣對帳、練習點名與大專盃檢錄表</p>
+          </div>
+          <span class="badge badge-navy">管理端</span>
+        </div>
+
+        <form id="staff-login-form" data-portal="staff">
+          <div class="form-group">
+            <label class="form-label" for="staff-email">電子信箱 (Email)</label>
+            <input type="email" id="staff-email" class="form-control" placeholder="manager@teamhub.edu" autocomplete="username" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="staff-password">密碼</label>
+            <input type="password" id="staff-password" class="form-control" placeholder="請輸入密碼" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="btn btn-navy" style="width: 100%; margin-top: 0.25rem;">
+            登入管理後台
+          </button>
+        </form>
+
+        <div id="staff-demo-section">
+          <div class="portal-divider">或快速體驗</div>
+          <div class="demo-box">
+            <p class="demo-hint">一鍵登入（示範帳號，直接向後端資料庫驗證並簽發 JWT）</p>
+            <div class="demo-btn-group">
+              <button type="button" class="btn btn-demo btn-demo-navy" data-demo-role="manager">
+                ⚡ 一鍵登入：球經（林欣妤）
+              </button>
+              <button type="button" class="btn btn-demo btn-demo-navy" data-demo-role="captain">
+                ⚡ 一鍵登入：隊長（陳冠廷）
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- 登入表單 -->
-      <form id="login-form">
-        <div class="form-group">
-          <label class="form-label" for="login-email">電子信箱 (Email)</label>
-          <input type="email" id="login-email" class="form-control" placeholder="user@teamhub.edu" required>
+      <!-- 入口 2：一般球員入口 -->
+      <div class="card portal-card portal-card-member">
+        <div class="portal-header">
+          <div>
+            <h2 class="portal-title">🏐 一般球員入口</h2>
+            <p class="portal-desc">線上訂購球衣、練習請假 / 晚到通報與比賽報名</p>
+          </div>
+          <span class="badge badge-success">隊員端</span>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="login-password">密碼</label>
-          <input type="password" id="login-password" class="form-control" placeholder="請輸入密碼" required>
-        </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
-          登入 TeamHub
-        </button>
-      </form>
 
-      <!-- 註冊表單 -->
-      <form id="register-form" style="display: none;">
+        <form id="member-login-form" data-portal="member">
+          <div class="form-group">
+            <label class="form-label" for="member-email">電子信箱 (Email)</label>
+            <input type="email" id="member-email" class="form-control" placeholder="member1@teamhub.edu" autocomplete="username" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="member-password">密碼</label>
+            <input type="password" id="member-password" class="form-control" placeholder="請輸入密碼" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.25rem;">
+            登入 TeamHub
+          </button>
+        </form>
+
+        <div id="member-demo-section">
+          <div class="portal-divider">或快速體驗</div>
+          <div class="demo-box">
+            <p class="demo-hint">一鍵登入（示範帳號，直接向後端資料庫驗證並簽發 JWT）</p>
+            <div class="demo-btn-group">
+              <button type="button" class="btn btn-demo" data-demo-role="member">
+                ⚡ 一鍵登入：一般球員（王大明）
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==========================================
+         新隊員註冊區塊
+         ========================================== -->
+    <section id="register-section" class="card register-card" style="display: none;">
+      <div class="portal-header">
+        <div>
+          <h2 class="portal-title">✨ 建立新隊員帳號</h2>
+          <p class="portal-desc">註冊後將自動登入並簽發專屬 JWT 驗證憑證</p>
+        </div>
+        <span class="badge badge-info">註冊</span>
+      </div>
+
+      <form id="register-form">
         <div class="form-group">
           <label class="form-label" for="reg-name">姓名</label>
           <input type="text" id="reg-name" class="form-control" placeholder="請輸入真實姓名" required>
         </div>
         <div class="form-group">
           <label class="form-label" for="reg-email">電子信箱 (Email)</label>
-          <input type="email" id="reg-email" class="form-control" placeholder="user@teamhub.edu" required>
+          <input type="email" id="reg-email" class="form-control" placeholder="user@teamhub.edu" autocomplete="email" required>
         </div>
         <div class="form-group">
           <label class="form-label" for="reg-password">設定密碼</label>
-          <input type="password" id="reg-password" class="form-control" placeholder="至少 6 碼英數字" required>
+          <input type="password" id="reg-password" class="form-control" placeholder="至少 6 碼英數字" minlength="6" autocomplete="new-password" required>
         </div>
         <div class="form-group">
-          <label class="form-label" for="reg-role">隊伍身分</label>
+          <label class="form-label" for="reg-role">申請隊伍身分</label>
           <select id="reg-role" class="form-control">
             <option value="member">一般隊員</option>
-            <option value="manager">球經 (需後台審核)</option>
-            <option value="captain">隊長 (需後台審核)</option>
+            <option value="manager">球經（需管理員審核開通）</option>
+            <option value="captain">隊長（需管理員審核開通）</option>
           </select>
+          <span class="form-hint">※ 基於安全考量，新帳號註冊後會先以「一般隊員」權限啟用；球經／隊長身分需經後台審核。</span>
         </div>
         <button type="submit" class="btn btn-navy" style="width: 100%; margin-top: 0.5rem;">
           建立新帳號
         </button>
       </form>
-    </div>
+    </section>
 
     <!-- 系統四大模組預覽卡片 -->
     <div class="features-grid">
@@ -170,25 +207,6 @@
     </div>
   </main>
 
-  <script>
-    function switchTab(tab) {
-      const loginTab = document.getElementById('tab-login');
-      const registerTab = document.getElementById('tab-register');
-      const loginForm = document.getElementById('login-form');
-      const registerForm = document.getElementById('register-form');
-
-      if (tab === 'login') {
-        loginTab.classList.add('active');
-        registerTab.classList.remove('active');
-        loginForm.style.display = 'block';
-        registerForm.style.display = 'none';
-      } else {
-        registerTab.classList.add('active');
-        loginTab.classList.remove('active');
-        loginForm.style.display = 'none';
-        registerForm.style.display = 'block';
-      }
-    }
-  </script>
+  <script src="/public/js/auth.js"></script>
 </body>
 </html>
