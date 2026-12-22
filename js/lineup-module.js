@@ -23,6 +23,12 @@ let receiveGame = {
   lastResult: null
 };
 
+const BOUNCE_INITIAL_RADIUS = 13;
+const BOUNCE_MIN_RADIUS = 6;
+const BOUNCE_WALL_SHRINK_STEP = 0.4;
+const BOUNCE_WALL_SPEED_FACTOR = 1.04;
+const BOUNCE_MAX_SPEED_LEVEL = 2.6;
+
 // 小遊戲 2（碰碰遊戲）狀態
 let bounceGame = {
   canvas: null,
@@ -34,7 +40,7 @@ let bounceGame = {
   width: 640,
   height: 440,
   paddle: { x: 265, y: 404, width: 112, height: 14, flash: 0 },
-  ball: { x: 320, y: 120, radius: 13, vx: 3.4, vy: 3.8, angle: 0 },
+  ball: { x: 320, y: 120, radius: BOUNCE_INITIAL_RADIUS, vx: 3.4, vy: 3.8, angle: 0 },
   score: 0,
   highScore: 0,
   lives: 3,
@@ -617,6 +623,8 @@ function initBounceGameCanvas() {
 function resetBounceBall() {
   bounceGame.ball.x = bounceGame.width * (0.25 + Math.random() * 0.5);
   bounceGame.ball.y = 85;
+  bounceGame.ball.radius = BOUNCE_INITIAL_RADIUS;
+  bounceGame.speedLevel = 1;
   const dir = Math.random() < 0.5 ? -1 : 1;
   bounceGame.ball.vx = dir * (3.2 + Math.random() * 1.1);
   bounceGame.ball.vy = 3.7;
@@ -683,6 +691,21 @@ function spawnBounceParticles(x, y, color) {
   }
 }
 
+function applyBounceWallHit() {
+  const { ball } = bounceGame;
+  // 每次撞牆縮小一點點（有最小半徑下限避免無法遊玩）
+  ball.radius = Math.max(BOUNCE_MIN_RADIUS, Number((ball.radius - BOUNCE_WALL_SHRINK_STEP).toFixed(2)));
+
+  // 每次撞牆加速一點點（有最大倍率上限避免穿模）
+  const nextSpeedLevel = Math.min(BOUNCE_MAX_SPEED_LEVEL, bounceGame.speedLevel * BOUNCE_WALL_SPEED_FACTOR);
+  const actualFactor = bounceGame.speedLevel > 0 ? nextSpeedLevel / bounceGame.speedLevel : BOUNCE_WALL_SPEED_FACTOR;
+  bounceGame.speedLevel = Number(nextSpeedLevel.toFixed(2));
+  ball.vx *= actualFactor;
+  ball.vy *= actualFactor;
+
+  updateBounceHUD();
+}
+
 function updateBouncePhysics() {
   const { width, height, paddle, ball } = bounceGame;
 
@@ -718,15 +741,19 @@ function updateBouncePhysics() {
   ball.y += ball.vy;
   ball.angle += ball.vx * 0.045;
 
+  let hitWall = false;
+
   // 左右牆反彈
   if (ball.x - ball.radius <= 0) {
     ball.x = ball.radius;
     ball.vx = Math.abs(ball.vx);
     spawnBounceParticles(ball.x - ball.radius, ball.y, '#38bdf8');
+    hitWall = true;
   } else if (ball.x + ball.radius >= width) {
     ball.x = width - ball.radius;
     ball.vx = -Math.abs(ball.vx);
     spawnBounceParticles(ball.x + ball.radius, ball.y, '#38bdf8');
+    hitWall = true;
   }
 
   // 上方球網牆反彈
@@ -734,6 +761,11 @@ function updateBouncePhysics() {
     ball.y = 14 + ball.radius;
     ball.vy = Math.abs(ball.vy);
     spawnBounceParticles(ball.x, 14, '#f8fafc');
+    hitWall = true;
+  }
+
+  if (hitWall) {
+    applyBounceWallHit();
   }
 
   // 板子碰撞偵測與回彈角度計算
@@ -755,7 +787,7 @@ function updateBouncePhysics() {
       bounceGame.highScore = LineupService.updateBounceHighScore(bounceGame.score);
     }
 
-    const boost = Math.min(2.1, 1 + Math.floor(bounceGame.score / 5) * 0.12);
+    const boost = Math.min(BOUNCE_MAX_SPEED_LEVEL, Math.max(bounceGame.speedLevel, 1 + Math.floor(bounceGame.score / 5) * 0.12));
     bounceGame.speedLevel = Number(boost.toFixed(2));
     const speed = 5.1 * boost;
     const bounceAngle = clampedOffset * (Math.PI / 3); // 最大 60 度偏轉
