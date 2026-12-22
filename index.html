@@ -54,9 +54,9 @@
         </a>
       </li>
       <li class="menu-item">
-        <a class="menu-link" data-view="view-lineup" data-title="排球陣型配置 (預留)">
+        <a class="menu-link" data-view="view-lineup" data-title="排球陣型配置與小遊戲">
           <span class="menu-icon">📋</span>
-          <span>排球陣型</span>
+          <span>排球陣型 & 遊戲</span>
         </a>
       </li>
     </ul>
@@ -737,44 +737,226 @@
       </section>
 
       <!-- ==========================================
-           頁面 6：排球陣型配置 (Lineup - 預留)
+           頁面 6：排球陣型配置與兩款小遊戲 (Lineup & Mini-Games)
            ========================================== -->
       <section class="view-section" id="view-lineup">
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">📋 排球戰術與六人站位配置 (第三階段預留展示)</h3>
-            <span class="badge badge-success">進階功能規劃</span>
-          </div>
-          <div class="card-body">
-            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem;">
-              解決痛點：隊長反覆安排發球、接發球站位與輪轉，未來可直接於線上畫布拖曳配置並儲存戰術！
-            </p>
 
-            <div style="max-width: 500px; margin: 0 auto; background: #e0f2fe; border: 3px solid #0284c7; border-radius: 12px; padding: 1.5rem; text-align: center; box-shadow: var(--shadow-card);">
-              <div style="font-weight: 800; color: #0369a1; margin-bottom: 1rem; letter-spacing: 1px;">
-                🏐 排球場俯視圖 (前場 3 米線與後場站位)
+        <!-- 子頁籤切換 -->
+        <div class="lineup-subtabs" role="tablist">
+          <button type="button" class="lineup-subtab-btn active" data-subtab="board">
+            📋 陣型拖曳與儲存
+          </button>
+          <button type="button" class="lineup-subtab-btn" data-subtab="receive">
+            🎯 小遊戲 1：接球判斷
+          </button>
+          <button type="button" class="lineup-subtab-btn" data-subtab="bounce">
+            🏓 小遊戲 2：排球碰碰遊戲
+          </button>
+        </div>
+
+        <!-- 子頁 1：可拖曳移動 1~6 號位 + 儲存戰術陣型 -->
+        <div class="lineup-subpanel active" id="lineup-panel-board">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">📋 排球戰術與六人站位配置</h3>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">
+                  用滑鼠或手指直接拖曳 1～6 號位到球場任意位置，放開會自動暫存並同步給「接球判斷小遊戲」！
+                </p>
               </div>
-              
-              <div style="background: rgba(255, 255, 255, 0.8); border: 2px dashed #0284c7; border-radius: 8px; padding: 1rem; margin-bottom: 1rem;">
-                <div style="font-size: 0.8rem; font-weight: 700; color: #0369a1; margin-bottom: 0.5rem;">【前排進攻區 (Front Row)】</div>
-                <div style="display: flex; justify-content: space-around;">
-                  <div style="background: #0f172a; color:#fff; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem;">4 號位 (主攻)</div>
-                  <div style="background: #0f172a; color:#fff; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem;">3 號位 (快攻)</div>
-                  <div style="background: #0f172a; color:#fff; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem;">2 號位 (舉球)</div>
+              <span class="badge badge-success">支援拖曳與儲存</span>
+            </div>
+            <div class="card-body">
+              <div class="lineup-board-grid">
+                <!-- 左側：可拖曳排球場 -->
+                <div class="court-wrapper">
+                  <div class="court-net-banner">NET 球網側</div>
+                  <div class="volleyball-court" id="lineup-drag-court">
+                    <div class="court-attack-line"></div>
+                    <div class="court-zone-label court-zone-front">前排進攻區 (Front Row)</div>
+                    <div class="court-zone-label court-zone-back">後排防守區 (Back Row)</div>
+                  </div>
+                  <div class="lineup-toolbar">
+                    <button type="button" class="btn btn-navy btn-sm" onclick="handleRotateLineup()">
+                      ↻ 順時針輪轉
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="handleResetLineup()">
+                      ↺ 重置預設站位
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 右側：各站位座標、隊員指派與儲存表單 -->
+                <div>
+                  <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--primary-navy); margin-bottom: 0.65rem;">
+                    📍 1～6 號位即時座標與隊員設定
+                  </h4>
+                  <div class="lineup-coords-grid" id="lineup-coords-list"></div>
+
+                  <div class="lineup-save-box">
+                    <h4 style="font-size: 0.95rem; font-weight: 700; color: #166534; margin-bottom: 0.65rem;">
+                      💾 儲存目前站位為戰術陣型
+                    </h4>
+                    <form id="save-lineup-form" onsubmit="handleSaveLineupSubmit(event)">
+                      <div class="form-field" style="margin-bottom: 0.65rem;">
+                        <label class="form-label" for="lineup-save-name">陣型名稱</label>
+                        <input type="text" id="lineup-save-name" class="form-input" placeholder="例如：對戰資工系接發球陣型" maxlength="40" required>
+                      </div>
+                      <div class="form-field" style="margin-bottom: 0.75rem;">
+                        <label class="form-label" for="lineup-save-note">戰術備註（選填）</label>
+                        <input type="text" id="lineup-save-note" class="form-input" placeholder="例如：自由球員補 5 號位後方長球" maxlength="80">
+                      </div>
+                      <button type="submit" class="btn btn-primary" style="width: 100%;">
+                        💾 儲存目前陣型
+                      </button>
+                    </form>
+                  </div>
                 </div>
               </div>
+            </div>
+          </div>
 
-              <div style="background: rgba(255, 255, 255, 0.8); border: 2px dashed #0284c7; border-radius: 8px; padding: 1rem;">
-                <div style="font-size: 0.8rem; font-weight: 700; color: #0369a1; margin-bottom: 0.5rem;">【後排防守區 (Back Row)】</div>
-                <div style="display: flex; justify-content: space-around;">
-                  <div style="background: #1e293b; color:#fff; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem;">5 號位 (防守)</div>
-                  <div style="background: #10b981; color:#0f172a; font-weight:700; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem;">6 號位 (自由)</div>
-                  <div style="background: #1e293b; color:#fff; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem;">1 號位 (發球)</div>
+          <!-- 已儲存陣型清單 -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🗂️ 已儲存的戰術陣型</h3>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">儲存在瀏覽器 localStorage，點擊「載入」即可套用</span>
+            </div>
+            <div class="card-body">
+              <div class="saved-lineups-list" id="saved-lineups-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 子頁 2：小遊戲 1（模擬球落下的位置，點選誰要接球） -->
+        <div class="lineup-subpanel" id="lineup-panel-receive">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-info">
+                <h4>目前題數</h4>
+                <div class="stat-value" id="receive-stat-round">0 / 10</div>
+              </div>
+              <div class="stat-icon-wrapper icon-blue">🏐</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-info">
+                <h4>答對得分</h4>
+                <div class="stat-value" id="receive-stat-score">0 分</div>
+              </div>
+              <div class="stat-icon-wrapper icon-green">✅</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-info">
+                <h4>目前連勝</h4>
+                <div class="stat-value" id="receive-stat-streak">0 連勝</div>
+              </div>
+              <div class="stat-icon-wrapper icon-yellow">🔥</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-info">
+                <h4>判斷正確率</h4>
+                <div class="stat-value" id="receive-stat-acc">0%</div>
+              </div>
+              <div class="stat-icon-wrapper icon-purple">📈</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">🎯 接球判斷小遊戲</h3>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">
+                  系統會隨機模擬來球落點，請根據你目前的 1～6 號位站位，點選「誰最適合接這顆球」！
+                </p>
+              </div>
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button" id="receive-start-btn" class="btn btn-primary btn-sm" onclick="startReceiveGame()">
+                  ▶️ 開始 10 球挑戰
+                </button>
+                <button type="button" id="receive-next-btn" class="btn btn-navy btn-sm" style="display: none;" onclick="nextReceiveBall()">
+                  下一球 →
+                </button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="receive-game-feedback" class="receive-feedback receive-feedback-info">
+                點擊上方「開始 10 球挑戰」，看到紅圈落點後點選離球最近的站位（1～6 號位）！
+              </div>
+
+              <div class="court-wrapper">
+                <div class="court-net-banner">NET 球網側（對方來球）</div>
+                <div class="volleyball-court" id="receive-game-court">
+                  <div class="court-attack-line"></div>
+                  <div class="court-zone-label court-zone-front">前排進攻區</div>
+                  <div class="court-zone-label court-zone-back">後排防守區</div>
+                  <svg class="court-svg-overlay" id="receive-game-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
                 </div>
               </div>
             </div>
           </div>
         </div>
+
+        <!-- 子頁 3：小遊戲 2（排球碰碰遊戲） -->
+        <div class="lineup-subpanel" id="lineup-panel-bounce">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-info">
+                <h4>目前得分</h4>
+                <div class="stat-value" id="bounce-stat-score">0</div>
+              </div>
+              <div class="stat-icon-wrapper icon-green">🏓</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-info">
+                <h4>歷史最高分</h4>
+                <div class="stat-value" id="bounce-stat-high">0</div>
+              </div>
+              <div class="stat-icon-wrapper icon-yellow">🏆</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-info">
+                <h4>剩餘機會</h4>
+                <div class="stat-value" id="bounce-stat-lives">❤️❤️❤️</div>
+              </div>
+              <div class="stat-icon-wrapper icon-rose">💪</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-info">
+                <h4>球速倍率</h4>
+                <div class="stat-value" id="bounce-stat-speed">1.00x</div>
+              </div>
+              <div class="stat-icon-wrapper icon-blue">⚡</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">🏓 排球碰碰遊戲</h3>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">
+                  用滑鼠（或手機觸控／方向鍵 ← →）左右移動綠色板子，球撞到板子會回彈，別讓排球超越板子掉出畫面！
+                </p>
+              </div>
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button" id="bounce-start-btn" class="btn btn-primary btn-sm" onclick="startBounceGame()">
+                  ▶️ 開始遊戲
+                </button>
+                <button type="button" id="bounce-pause-btn" class="btn btn-outline btn-sm" disabled onclick="togglePauseBounceGame()">
+                  ⏸️ 暫停
+                </button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="bounce-canvas-wrap">
+                <canvas id="bounce-game-canvas" width="640" height="440"></canvas>
+                <p style="font-size: 0.82rem; color: var(--text-muted); text-align: center;">
+                  💡 小技巧：打到板子左／右側可以控制回彈角度，每接滿 5 球球速會微微加快！
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </section>
 
     </main>
@@ -839,6 +1021,8 @@
   <script src="js/order-service.js"></script>
   <script src="js/attendance-service.js"></script>
   <script src="js/competition-service.js"></script>
+  <script src="js/lineup-service.js"></script>
+  <script src="js/lineup-module.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

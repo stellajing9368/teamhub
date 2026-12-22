@@ -954,3 +954,430 @@ body {
     display: block;
   }
 }
+
+/* ==========================================================================
+   排球戰術拖曳站位與小遊戲 (Lineup Board & Mini-Games)
+   ========================================================================== */
+
+.lineup-subtabs {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.lineup-subtab-btn {
+  padding: 0.6rem 1.15rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  background: #ffffff;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.lineup-subtab-btn:hover {
+  border-color: var(--accent-green);
+  color: var(--primary-navy);
+}
+
+.lineup-subtab-btn.active {
+  background: var(--primary-navy);
+  color: #ffffff;
+  border-color: var(--primary-navy);
+  box-shadow: var(--shadow-card);
+}
+
+.lineup-subpanel {
+  display: none;
+}
+
+.lineup-subpanel.active {
+  display: block;
+}
+
+.lineup-board-grid {
+  display: grid;
+  grid-template-columns: minmax(290px, 460px) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.court-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.court-net-banner {
+  width: 100%;
+  max-width: 460px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px 8px 0 0;
+  letter-spacing: 2px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.14) 0px,
+    rgba(255, 255, 255, 0.14) 2px,
+    transparent 2px,
+    transparent 16px
+  );
+}
+
+.volleyball-court {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  aspect-ratio: 1 / 1.05;
+  background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 40%, #fef3c7 40.5%, #fde68a 100%);
+  border: 4px solid #0284c7;
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+.court-attack-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40%;
+  border-top: 3px dashed #ffffff;
+  pointer-events: none;
+}
+
+.court-zone-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: rgba(15, 23, 42, 0.5);
+  letter-spacing: 1px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.court-zone-front {
+  top: 6px;
+}
+
+.court-zone-back {
+  bottom: 8px;
+}
+
+.court-svg-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.court-player-token {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 72px;
+  padding: 0.45rem 0.6rem;
+  border-radius: 12px;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+  z-index: 5;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.court-player-token:hover {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.court-player-token.dragging {
+  cursor: grabbing;
+  transform: translate(-50%, -50%) scale(1.12);
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.35);
+  z-index: 10;
+}
+
+.court-player-clickable {
+  cursor: pointer;
+}
+
+.token-navy {
+  background: #0f172a;
+}
+
+.token-slate {
+  background: #334155;
+}
+
+.token-green {
+  background: #10b981;
+  color: #0f172a;
+}
+
+.token-correct {
+  background: #10b981 !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.45), 0 8px 18px rgba(15, 23, 42, 0.25) !important;
+}
+
+.token-wrong {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.45), 0 8px 18px rgba(15, 23, 42, 0.25) !important;
+}
+
+.token-num {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.token-role {
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+.token-player-name {
+  font-size: 0.68rem;
+  font-weight: 700;
+  margin-top: 2px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  max-width: 78px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lineup-toolbar {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.85rem;
+}
+
+.lineup-coords-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.lineup-coord-item {
+  background: #f8fafc;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.75rem;
+}
+
+.lineup-coord-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.lineup-coord-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #ffffff;
+}
+
+.lineup-coord-badge.token-green {
+  color: #0f172a;
+}
+
+.lineup-coord-xy {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.lineup-player-input {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.82rem;
+}
+
+.lineup-save-box {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--radius-md);
+  padding: 1rem;
+}
+
+.saved-lineups-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.saved-lineup-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+
+.saved-lineup-name {
+  font-weight: 700;
+  color: var(--primary-navy);
+  font-size: 0.95rem;
+}
+
+.saved-lineup-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.saved-lineup-actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+/* 小遊戲 1：接球判斷 */
+.receive-feedback {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  border: 1px solid transparent;
+}
+
+.receive-feedback-info {
+  background: #eff6ff;
+  color: #1e40af;
+  border-color: #bfdbfe;
+}
+
+.receive-feedback-success {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.receive-feedback-error {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.ball-target-wrapper {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ball-target-ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 3px solid #ef4444;
+  background: rgba(239, 68, 68, 0.22);
+}
+
+.ball-target-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #ef4444;
+  animation: targetRipple 1.15s ease-out infinite;
+}
+
+.ball-falling-icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 1.55rem;
+  transform: translate(-50%, -50%);
+  animation: ballDrop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes targetRipple {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes ballDrop {
+  0% {
+    transform: translate(-50%, -180%) scale(1.7);
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+/* 小遊戲 2：排球碰碰遊戲 */
+.bounce-canvas-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+#bounce-game-canvas {
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  border-radius: 12px;
+  border: 3px solid #1e293b;
+  box-shadow: var(--shadow-hover);
+  cursor: ew-resize;
+  touch-action: none;
+  background: #0f172a;
+}
+
+@media (max-width: 992px) {
+  .lineup-board-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 576px) {
+  .lineup-coords-grid {
+    grid-template-columns: 1fr;
+  }
+  .court-player-token {
+    min-width: 60px;
+    padding: 0.35rem 0.45rem;
+  }
+}

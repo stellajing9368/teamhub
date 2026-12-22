@@ -43,7 +43,12 @@ document.addEventListener('DOMContentLoaded', () => {
   renderDashboard();
   renderMembers();
 
-  // 6. 檢查目前 JWT 登入狀態並更新側邊欄與頂部按鈕
+  // 6. 初始化排球陣型拖曳與兩款小遊戲模組
+  if (typeof initLineupModule === 'function') {
+    initLineupModule();
+  }
+
+  // 7. 檢查目前 JWT 登入狀態並更新側邊欄與頂部按鈕
   initAuthStatus();
 });
 
@@ -188,6 +193,12 @@ function initNavigation() {
         renderAttendanceModule();
       } else if (targetViewId === 'view-competitions') {
         renderCompetitions();
+      }
+
+      if (targetViewId === 'view-lineup') {
+        if (typeof handleLineupViewEnter === 'function') handleLineupViewEnter();
+      } else {
+        if (typeof handleLineupViewLeave === 'function') handleLineupViewLeave();
       }
 
       closeMobileSidebar();
