@@ -98,7 +98,12 @@ async function loadAuthConfig() {
       if (memberDemo) memberDemo.style.display = 'none';
     }
 
-    if (config.dbConfigured === false || config.jwtConfigured === false) {
+    if (config.demoFallbackAvailable) {
+      showAlert(
+        '展示模式已啟用：目前尚未連接資料庫，您可直接點擊「一鍵登入」進入儀表板；待設定 DATABASE_URL 與 JWT_SECRET 後即可啟用帳密登入與註冊。',
+        'info'
+      );
+    } else if (config.dbConfigured === false || config.jwtConfigured === false) {
       const missing = [];
       if (config.dbConfigured === false) missing.push('DATABASE_URL');
       if (config.jwtConfigured === false) missing.push('JWT_SECRET');

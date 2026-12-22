@@ -28,8 +28,49 @@ const DEMO_ACCOUNTS = {
   }
 };
 
+// 免 DB 展示模式專用（對應 seed.js，不含任何密碼）
+const DEMO_PROFILES = {
+  manager: {
+    id: 2,
+    email: 'manager@teamhub.edu',
+    role: 'manager',
+    name: '林欣妤 (球經)',
+    phone: '0922-123-456',
+    jersey_number: null,
+    position: '球隊經理',
+    is_active: true,
+    created_at: null
+  },
+  captain: {
+    id: 1,
+    email: 'captain@teamhub.edu',
+    role: 'captain',
+    name: '陳冠廷 (隊長)',
+    phone: '0912-345-678',
+    jersey_number: 1,
+    position: '主攻手 (OH)',
+    is_active: true,
+    created_at: null
+  },
+  member: {
+    id: 3,
+    email: 'member1@teamhub.edu',
+    role: 'member',
+    name: '王大明 (隊員)',
+    phone: '0933-789-012',
+    jersey_number: 7,
+    position: '快攻手 (MB)',
+    is_active: true,
+    created_at: null
+  }
+};
+
 function isDemoLoginEnabled() {
   return process.env.ENABLE_DEMO_LOGIN !== 'false';
+}
+
+function isDemoFallbackActive() {
+  return isDemoLoginEnabled() && !process.env.DATABASE_URL;
 }
 
 function sanitizeUser(row) {
@@ -89,6 +130,7 @@ function handleAuthError(err, res, fallbackMessage) {
 router.get('/config', (req, res) => {
   res.json({
     demoLoginEnabled: isDemoLoginEnabled(),
+    demoFallbackAvailable: isDemoFallbackActive(),
     dbConfigured: Boolean(process.env.DATABASE_URL),
     jwtConfigured: Boolean(process.env.JWT_SECRET)
   });
@@ -227,18 +269,30 @@ router.post('/demo-login', async (req, res) => {
     });
   }
 
-  if (!ensureDatabaseConfigured(res)) return;
+  const requestedRole = String(req.body.role || '').trim();
+  const demoConfig = DEMO_ACCOUNTS[requestedRole];
+
+  if (!demoConfig) {
+    return res.status(400).json({
+      error: '不支援的示範身分，請選擇「球經」、「隊長」或「一般球員」。'
+    });
+  }
+
+  // 若尚未設定 DATABASE_URL，改用免 DB 展示模式讓一鍵登入可直接進入儀表板
+  if (!process.env.DATABASE_URL) {
+    const user = sanitizeUser(DEMO_PROFILES[requestedRole]);
+    const token = process.env.JWT_SECRET ? signToken(user) : `demo-fallback:${requestedRole}`;
+    return res.json({
+      message: `已透過一鍵登入（展示模式）進入為 ${user.name}！`,
+      isDemo: true,
+      demoFallback: true,
+      portal: demoConfig.portal,
+      token,
+      user
+    });
+  }
 
   try {
-    const requestedRole = String(req.body.role || '').trim();
-    const demoConfig = DEMO_ACCOUNTS[requestedRole];
-
-    if (!demoConfig) {
-      return res.status(400).json({
-        error: '不支援的示範身分，請選擇「球經」、「隊長」或「一般球員」。'
-      });
-    }
-
     const result = await db.query(
       `SELECT id, email, role, name, phone, jersey_number, position, is_active, created_at
        FROM users
@@ -275,33 +329,59 @@ router.post('/demo-login', async (req, res) => {
 
 /**
  * GET /api/auth/me
- * 取得目前登入使用者的最新資料（需附帶 Bearer JWT Token）
+ * 取得目前登入使用者的最新資料（需附帶 Bearer JWT Token；免 DB 展示模式僅接受 demo-fallback token）
  */
-router.get('/me', requireAuth, async (req, res) => {
-  if (!ensureDatabaseConfigured(res)) return;
-
-  try {
-    const result = await db.query(
-      `SELECT id, email, role, name, phone, jersey_number, position, is_active, created_at
-       FROM users
-       WHERE id = $1
-       LIMIT 1`,
-      [req.user.sub]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: '找不到此使用者帳號，請重新登入。' });
+router.get('/me', async (req, res) => {
+  // 免 DB 展示模式：讓重新整理 /dashboard 或 /login 時仍保留目前示範身分
+  if (isDemoFallbackActive()) {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!process.env.JWT_SECRET && token.startsWith('demo-fallback:')) {
+      const roleKey = token.slice('demo-fallback:'.length);
+      if (DEMO_PROFILES[roleKey]) {
+        return res.json({
+          user: sanitizeUser(DEMO_PROFILES[roleKey]),
+          isDemo: true,
+          demoFallback: true
+        });
+      }
+      return res.status(401).json({ error: '無效的展示憑證，請重新點擊一鍵登入。' });
     }
-
-    const row = result.rows[0];
-    if (!row.is_active) {
-      return res.status(403).json({ error: '此帳號已被停用，請重新登入。' });
-    }
-
-    return res.json({ user: sanitizeUser(row) });
-  } catch (err) {
-    return handleAuthError(err, res, '無法取得使用者資訊，請稍後再試。');
+    return requireAuth(req, res, () => {
+      const matched = Object.values(DEMO_PROFILES).find((u) => u.email === req.user.email);
+      if (!matched) {
+        return res.status(404).json({ error: '找不到此示範使用者帳號，請重新登入。' });
+      }
+      return res.json({ user: sanitizeUser(matched), isDemo: true, demoFallback: true });
+    });
   }
+
+  return requireAuth(req, res, async () => {
+    if (!ensureDatabaseConfigured(res)) return;
+
+    try {
+      const result = await db.query(
+        `SELECT id, email, role, name, phone, jersey_number, position, is_active, created_at
+         FROM users
+         WHERE id = $1
+         LIMIT 1`,
+        [req.user.sub]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: '找不到此使用者帳號，請重新登入。' });
+      }
+
+      const row = result.rows[0];
+      if (!row.is_active) {
+        return res.status(403).json({ error: '此帳號已被停用，請重新登入。' });
+      }
+
+      return res.json({ user: sanitizeUser(row) });
+    } catch (err) {
+      return handleAuthError(err, res, '無法取得使用者資訊，請稍後再試。');
+    }
+  });
 });
 
 module.exports = router;

@@ -24,9 +24,9 @@ app.use('/js', express.static(path.join(__dirname, '../js')));
 // 2. 託管 public 資料夾 (供登入頁面與其靜態檔案使用)
 app.use('/public', express.static(path.join(__dirname, '../public')));
 
-// 3. 頁面路由：首頁與 /dashboard 皆提供 TeamHub 完整 Dashboard
+// 3. 頁面路由：首頁先進入登入頁面（保留球經/隊長與一般球員雙入口），/dashboard 提供完整 Dashboard
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, '../index.html'));
+  res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
 app.get('/dashboard', (req, res) => {
